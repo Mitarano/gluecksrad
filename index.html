@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Glücksrad</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+        }
+
+        .input-section h3 {
+            color: #555;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            min-width: 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-spin {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+        }
+
+        .btn-spin:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-spin:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-clear {
+            background: #6c757d;
+            color: white;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .btn-clear:hover {
+            background: #5a6268;
+        }
+
+        .items-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 5px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .item-text {
+            flex: 1;
+            margin-right: 10px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .btn-remove {
+            background: #dc3545;
+            color: white;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .btn-remove:hover {
+            background: #c82333;
+        }
+
+        .wheel-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .wheel {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 50%;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            background: #e0e0e0;
+        }
+
+        .wheel-segment {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            clip-path: none;
+        }
+
+        .segment-text {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: bold;
+            color: white;
+            font-size: 16px;
+            white-space: nowrap;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: center;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -28px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #333;
+            z-index: 10;
+            filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.3));
+        }
+
+        .winner-display {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .winner-display::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: rotate(45deg);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% {
+                transform: translateX(-100%) translateY(-100%) rotate(45deg);
+            }
+            100% {
+                transform: translateX(100%) translateY(100%) rotate(45deg);
+            }
+        }
+
+        .confetti {
+            position: fixed;
+            top: 0;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            pointer-events: none;
+            z-index: 9999;
+            animation: confetti-fall 3s ease-out forwards;
+        }
+
+
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+        .empty-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #999;
+            font-size: 1.2em;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        @media (min-width: 768px) {
+            .main-content {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+            }
+            .controls,
+            .wheel-container {
+                flex: 0 0 calc(50% - 15px);
+                width: calc(50% - 15px);
+            }
+            .wheel-container {
+                max-width: 375px;
+            }
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌀 Glücksrad</h1>
+        <div class="main-content">
+            <div class="controls">
+                <div class="input-section">
+                    <h3>Neue Einträge hinzufügen</h3>
+                    <div class="input-group">
+                        <input type="text" id="itemInput" placeholder="Eintrag eingeben..." onkeypress="if(event.key === 'Enter') addItem()">
+                        <button class="btn-add" onclick="addItem()">Hinzufügen</button>
+                    </div>
+                    <div class="items-list" id="itemsList">
+                        <div class="empty-state">Noch keine Einträge vorhanden</div>
+                    </div>
+                </div>
+                
+                <div class="input-section">
+                    <h3>Steuerung</h3>
+                    <button class="btn-spin" id="spinButton" onclick="spinWheel()">🎰 Rad drehen!</button>
+                    <button class="btn-clear" onclick="clearAll()">Alle Einträge löschen</button>
+                </div>
+            </div>
+
+            <div class="wheel-container">
+                <div class="pointer"></div>
+                <div class="wheel" id="wheel">
+                    <div class="empty-state">Füge Einträge hinzu</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="winner-display" id="winnerDisplay">
+            Füge Einträge hinzu und drehe das Rad!
+        </div>
+    </div>
+
+    <script>
+        let items = [];
+        let isSpinning = false;
+        let currentRotation = 0;
+
+        const colors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FECA57',
+            '#FF9FF3', '#54A0FF', '#48DBFB', '#00D2D3', '#FFA502',
+            '#FF6348', '#5F27CD', '#00BCD4', '#9C27B0', '#FF5722',
+            '#795548', '#607D8B', '#E91E63', '#3F51B5', '#009688'
+        ];
+
+        function addItem() {
+            const input = document.getElementById('itemInput');
+            const value = input.value.trim();
+            
+            if (value && items.length < 20) {
+                items.push(value);
+                input.value = '';
+                updateItemsList();
+                updateWheel();
+                updateSpinButton();
+            } else if (items.length >= 20) {
+                alert('Maximal 20 Einträge erlaubt!');
+            }
+        }
+
+        function removeItem(index) {
+            items.splice(index, 1);
+            updateItemsList();
+            updateWheel();
+            updateSpinButton();
+            if (items.length === 0) {
+                document.getElementById('winnerDisplay').textContent = 'Füge Einträge hinzu und drehe das Rad!';
+            }
+        }
+
+        function clearAll() {
+            if (items.length > 0) {
+                items = [];
+                updateItemsList();
+                updateWheel();
+                updateSpinButton();
+                document.getElementById('winnerDisplay').textContent = 'Füge Einträge hinzu und drehe das Rad!';
+            }
+        }
+
+        function updateItemsList() {
+            const list = document.getElementById('itemsList');
+            
+            if (items.length === 0) {
+                list.innerHTML = '<div class="empty-state">Noch keine Einträge vorhanden</div>';
+            } else {
+                list.innerHTML = items.map((item, index) => `
+                    <div class="item">
+                        <span class="item-text">${item}</span>
+                        <button class="btn-remove" onclick="removeItem(${index})">Entfernen</button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function updateWheel() {
+            const wheel = document.getElementById('wheel');
+            
+            if (items.length === 0) {
+                wheel.innerHTML = '<div class="empty-state">Füge Einträge hinzu</div>';
+                wheel.style.background = '#e0e0e0';
+                return;
+            } else if (items.length === 1) {
+                wheel.innerHTML = '<div class="empty-state">Noch 1 Eintrag nötig</div>';
+                wheel.style.background = '#e0e0e0';
+                return;
+            }
+
+            wheel.innerHTML = '';
+            wheel.style.background = 'conic-gradient(';
+            
+            const segmentAngle = 360 / items.length;
+            
+            // Erstelle den conic-gradient Hintergrund
+            const gradientStops = [];
+            items.forEach((item, index) => {
+                const startAngle = index * segmentAngle;
+                const endAngle = (index + 1) * segmentAngle;
+                const color = colors[index % colors.length];
+                
+                if (index === 0) {
+                    gradientStops.push(`${color} ${startAngle}deg ${endAngle}deg`);
+                } else {
+                    gradientStops.push(`${color} ${startAngle}deg ${endAngle}deg`);
+                }
+            });
+            
+            wheel.style.background = `conic-gradient(${gradientStops.join(', ')})`;
+            
+            // Füge die Texte hinzu
+            items.forEach((item, index) => {
+                const textContainer = document.createElement('div');
+                textContainer.style.position = 'absolute';
+                textContainer.style.width = '100%';
+                textContainer.style.height = '100%';
+                textContainer.style.transform = `rotate(${index * segmentAngle + segmentAngle / 2}deg)`;
+                
+                const text = document.createElement('div');
+                text.className = 'segment-text';
+                text.textContent = item;
+                
+                textContainer.appendChild(text);
+                wheel.appendChild(textContainer);
+            });
+
+            // Füge Trennlinien zwischen den Segmenten hinzu
+            items.forEach((item, index) => {
+                const line = document.createElement('div');
+                line.style.position = 'absolute';
+                line.style.width = '1px';
+                line.style.height = '50%';
+                line.style.background = 'rgba(255, 255, 255, 0.3)';
+                line.style.top = '0';
+                line.style.left = '50%';
+                line.style.transform = `translateX(-50%) rotate(${index * segmentAngle}deg)`;
+                line.style.transformOrigin = 'bottom';
+                wheel.appendChild(line);
+            });
+
+            // Füge den weißen Mittelpunkt hinzu
+            const center = document.createElement('div');
+            center.style.position = 'absolute';
+            center.style.width = '30px';
+            center.style.height = '30px';
+            center.style.background = 'white';
+            center.style.borderRadius = '50%';
+            center.style.top = '50%';
+            center.style.left = '50%';
+            center.style.transform = 'translate(-50%, -50%)';
+            center.style.boxShadow = '0 2px 10px rgba(0,0,0,0.3)';
+            center.style.zIndex = '5';
+            wheel.appendChild(center);
+        }
+
+        function updateSpinButton() {
+            const button = document.getElementById('spinButton');
+            button.disabled = items.length < 2 || isSpinning;
+            
+            if (items.length === 0) {
+                button.textContent = '🎰 Noch 2 Einträge nötig';
+            } else if (items.length === 1) {
+                button.textContent = '🎰 Noch 1 Eintrag nötig';
+            } else if (isSpinning) {
+                button.textContent = '⏳ Dreht sich...';
+            } else {
+                button.textContent = '🎰 Rad drehen!';
+            }
+        }
+
+        function spinWheel() {
+            if (items.length < 2 || isSpinning) return;
+            
+            isSpinning = true;
+            updateSpinButton();
+            
+            const wheel = document.getElementById('wheel');
+            const spins = 5 + Math.random() * 5;
+            const randomAngle = Math.random() * 360;
+            const totalRotation = currentRotation + (spins * 360) + randomAngle;
+            
+            currentRotation = totalRotation;
+            wheel.style.transform = `rotate(${totalRotation}deg)`;
+            
+            setTimeout(() => {
+                const normalizedAngle = (360 - (totalRotation % 360)) % 360;
+                const segmentAngle = 360 / items.length;
+                const winnerIndex = Math.floor(normalizedAngle / segmentAngle);
+                const winner = items[winnerIndex];
+                
+                displayWinner(winner);
+                createConfetti();
+                isSpinning = false;
+                updateSpinButton();
+            }, 4000);
+        }
+
+        function displayWinner(winner) {
+            const display = document.getElementById('winnerDisplay');
+            display.innerHTML = `🎉&nbsp;Gewinner:&nbsp;<strong>${winner}</strong>&nbsp;🎉`;
+        }
+
+        function createConfetti() {
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.top = '0';
+                    confetti.style.position = 'fixed';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    document.body.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 30);
+            }
+        }
+
+        updateItemsList();
+        updateWheel();
+        updateSpinButton();
+    </script>
+</body>
+</html>
